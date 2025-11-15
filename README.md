@@ -1,135 +1,324 @@
-# testapp
+# Kalshi Trading Bot with Locus Integration
 
-A Locus-powered application using Anthropic Claude Agent SDK with MCP integration.
+A sophisticated prediction market trading system that combines Kalshi's trading API with Octagon AI research, Claude's reasoning, and Locus payment infrastructure.
 
-## About
+## Architecture
 
-This project was created using `create-locus-app` and is configured to use:
-- **Claude Agent SDK** for AI interactions with tool support
-- **Locus MCP server** integration with API key authentication
-- **Full tool calling** capabilities
+This unified application merges two powerful systems:
 
-## Getting Started
+- **Kalshi-tradebot**: Advanced analytics engine with Octagon AI research, R-score calculations, and Kelly criterion position sizing
+- **LocusApp**: Claude Agent SDK orchestrator with Locus payment integration
 
-Your application is already configured and ready to run!
+### Workflow
 
-```bash
-# Run the application
-npm start
-
-# or with auto-restart on file changes
-npm run dev
+```
+┌─────────────────────────────────────────────────────────┐
+│                LocusApp (TypeScript)                    │
+│           Claude Agent SDK Orchestrator                 │
+│                                                          │
+│  User Query → Claude → Tool Selection → Execution       │
+└───────────┬─────────────────────────┬───────────────────┘
+            │                         │
+            ▼                         ▼
+┌───────────────────────┐   ┌─────────────────────────┐
+│   Kalshi MCP Server   │   │   Locus MCP Server      │
+│      (Python)         │   │    (External)           │
+│                       │   │                         │
+│ • analyze_markets     │   │ • Payment execution     │
+│ • research_event      │   │ • Balance checking      │
+│ • get_market_odds     │   │ • Transaction history   │
+│ • execute_trade       │   │                         │
+└───────────┬───────────┘   └─────────┬───────────────┘
+            │                         │
+            ▼                         ▼
+    ┌─────────────┐          ┌──────────────┐
+    │   Kalshi    │          │ USDC/Base    │
+    │     API     │          │  Blockchain  │
+    └─────────────┘          └──────────────┘
 ```
 
-## Project Structure
+### Three-Phase Process:
 
-- `index.ts` - Main application file with MCP and Claude Agent SDK setup
-- `.env` - Environment variables (credentials are already configured)
-- `.env.example` - Example environment variables for reference
-- `package.json` - Project dependencies and scripts
-- `tsconfig.json` - TypeScript configuration
+1. **Analysis** (Kalshi MCP)
+   - Fetches top markets by volume
+   - Deep research with Octagon AI
+   - Calculates R-scores and Kelly sizing
+   - Generates structured betting decisions
 
-## How It Works
+2. **Decision** (Claude Agent)
+   - Reviews analysis with reasoning capabilities
+   - Evaluates risk-adjusted metrics
+   - Recommends optimal trades
 
-1. **MCP Connection**: Connects to Locus MCP server with API key authentication
-2. **Tool Discovery**: Automatically discovers and loads tools from Locus
-3. **Agent Query**: Uses Claude Agent SDK to process queries with tool access
-4. **Tool Execution**: Claude can call Locus tools to complete tasks
+3. **Execution** (Kalshi API)
+   - Places trades directly via Kalshi API
+   - Future: Locus USDC payment integration
 
 ## Features
 
-✅ **Fully Integrated:**
-- Locus MCP server connection
-- All Locus tools available to Claude
-- API key authentication (secure, no OAuth needed)
-- Automatic tool discovery
-- Streaming agent responses
+### Analytics Engine
+- **Octagon AI Research**: Deep market analysis with sentiment and news
+- **Claude Sonnet 4.5**: Advanced reasoning for probability extraction and analysis
+- **R-Score Filtering**: Risk-adjusted edge calculations (z-scores)
+- **Kelly Criterion**: Optimal position sizing based on bankroll
+- **Portfolio Management**: Top N positions by R-score
 
-## Customization
+### Trading Tools
+- `analyze_markets`: Full analysis with recommendations
+- `get_top_events`: Top events by 24h volume
+- `research_event`: Deep research on specific event
+- `get_market_odds`: Current bid/ask prices
+- `execute_trade`: Place orders (with approval)
 
-### Modify the Prompt
+### Risk Management
+- Minimum R-score threshold (default: 1.5)
+- Kelly fraction sizing (half-Kelly: 0.5)
+- Maximum bet limits
+- Position size constraints
 
-Edit the query prompt in `index.ts`:
+## Setup
 
-```javascript
-for await (const message of query({
-  prompt: 'Your custom prompt here - can ask Claude to use Locus tools!',
-  options
-})) {
-  // handle messages
-}
+### Prerequisites
+
+1. **Node.js** (>=18.0.0) - For TypeScript runtime
+2. **Python** (>=3.9) - For Kalshi MCP server
+3. **uv** - Fast Python package manager
+
+Install uv:
+```bash
+# Windows (PowerShell)
+powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+# macOS/Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-### Add More MCP Servers
+### Installation
 
-You can connect to multiple MCP servers:
+1. **Clone and install dependencies:**
 
-```javascript
-const mcpServers = {
-  'locus': {
-    type: 'http',
-    url: 'https://mcp.paywithlocus.com/mcp',
-    headers: { 'Authorization': `Bearer ${process.env.LOCUS_API_KEY}` }
-  },
-  'another-server': {
-    type: 'sse',
-    url: 'https://example.com/mcp',
-    headers: { 'X-API-Key': process.env.OTHER_API_KEY }
-  }
-};
+```bash
+# Install Node.js dependencies
+npm install
+
+# Install Python dependencies for Kalshi MCP
+cd kalshi-mcp
+uv sync
+cd ..
 ```
 
-### Restrict Tools
+2. **Configure environment variables:**
 
-Limit which tools Claude can use with `allowedTools`:
+```bash
+# Copy example environment file
+cp .env.example .env
 
-```javascript
-const options = {
-  mcpServers,
-  allowedTools: [
-    'mcp__locus__specific_tool',  // only allow specific tool
-    'mcp__list_resources'
-  ],
-  apiKey: process.env.ANTHROPIC_API_KEY
-};
+# Edit .env with your API keys
 ```
 
-### Handle Different Message Types
+Required API keys:
+- `LOCUS_API_KEY` - From https://locus.ai
+- `ANTHROPIC_API_KEY` - From https://console.anthropic.com (used for Claude Sonnet 4.5)
+- `KALSHI_API_KEY` - From https://kalshi.com
+- `KALSHI_PRIVATE_KEY` - RSA private key from Kalshi
+- `OCTAGON_API_KEY` - From https://octagon.ai
 
-Process various message types from the agent:
+**Note:** OpenAI API key is NOT required - we use Claude Sonnet 4.5 for all reasoning and structured outputs!
 
-```javascript
-for await (const message of query({ prompt, options })) {
-  if (message.type === 'system' && message.subtype === 'init') {
-    console.log('MCP servers:', message.mcp_servers);
-  } else if (message.type === 'result' && message.subtype === 'success') {
-    console.log('Final result:', message.result);
-  } else if (message.type === 'error_during_execution') {
-    console.error('Error:', message.error);
-  }
-}
+### Getting API Keys
+
+#### Kalshi API Key & Private Key
+1. Sign up at https://kalshi.com
+2. Go to Settings → API
+3. Generate API key and download private key
+4. For `.env`, format the private key with `\n` for line breaks:
+   ```
+   KALSHI_PRIVATE_KEY=-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n...\n-----END RSA PRIVATE KEY-----
+   ```
+
+#### Demo vs Production
+- Set `KALSHI_USE_DEMO=true` to use demo environment (play money)
+- Set `KALSHI_USE_DEMO=false` to use production (real money)
+
+## Usage
+
+### Run the Trading Bot
+
+```bash
+npm start
 ```
 
-## Environment Variables
+This will:
+1. Connect to Kalshi and Locus MCP servers
+2. Analyze top 5 prediction markets
+3. Generate trading recommendations
+4. Display R-scores, expected returns, and position sizes
 
-Your `.env` file contains:
-- `LOCUS_API_KEY` - Your Locus API key for MCP server authentication
-- `ANTHROPIC_API_KEY` - Your Anthropic API key for Claude
+### Example Prompts
 
-**Important**: Never commit your `.env` file to version control!
+Modify the prompt in `index.ts` to:
 
-## Learn More
+**Analyze markets:**
+```typescript
+prompt: 'Analyze the top 10 Kalshi markets with min R-score of 2.0'
+```
 
-- [Locus Documentation](https://docs.paywithlocus.com)
-- [Claude SDK Documentation](https://docs.anthropic.com)
-- [Claude API Reference](https://docs.anthropic.com/en/api)
+**Research specific event:**
+```typescript
+prompt: 'Research the event KXTHEOPEN-25 in detail'
+```
 
-## Support
+**Get market odds:**
+```typescript
+prompt: 'Get current odds for markets: KXTHEOPEN-25-DMCC, KXTHEOPEN-25-DJOHNSON'
+```
 
-For issues or questions:
-- Check the [Locus documentation](https://docs.paywithlocus.com)
-- Contact Locus support
+**Execute trade:**
+```typescript
+prompt: 'Execute a $10 YES trade on KXTHEOPEN-25-DMCC'
+```
+
+## Configuration
+
+### Trading Parameters
+
+Edit `.env` to adjust:
+
+```bash
+# Risk Management
+Z_THRESHOLD=1.5              # Minimum R-score (1.5 = 1.5 std deviations)
+MAX_BET_AMOUNT=100.0         # Maximum bet per market
+
+# Kelly Sizing
+BANKROLL=1000.0              # Total bankroll
+KELLY_FRACTION=0.5           # Fractional Kelly (0.5 = half-Kelly)
+MAX_KELLY_BET_FRACTION=0.1   # Max 10% of bankroll per bet
+```
+
+### Understanding R-Scores
+
+R-score = (research_probability - market_price) / sqrt(variance)
+
+- **R-score >= 2.0**: Strong edge (2 standard deviations)
+- **R-score >= 1.5**: Good edge (default threshold)
+- **R-score >= 1.0**: Moderate edge
+- **R-score < 1.0**: Weak edge (skip)
+
+## Project Structure
+
+```
+LocusApp/
+├── index.ts                      # Main entry point (TypeScript)
+├── package.json                  # Node.js dependencies
+├── .env                          # API keys (gitignored)
+├── .env.example                  # Environment template
+├── kalshi-mcp/                   # Kalshi MCP Server (Python)
+│   ├── server.py                 # MCP server implementation
+│   ├── pyproject.toml            # Python dependencies
+│   └── core/                     # Analytics modules
+│       ├── kalshi_client.py      # Kalshi API client
+│       ├── research_client.py    # Octagon AI client
+│       ├── analytics.py          # R-scores, Kelly sizing
+│       ├── models.py             # Pydantic models
+│       ├── config.py             # Configuration
+│       └── openai_utils.py       # OpenAI utilities
+└── README.md                     # This file
+```
+
+## How It Works
+
+### 1. Analysis Phase (Python)
+
+The Kalshi MCP server:
+1. Fetches top events by 24h volume
+2. Researches each event with Octagon AI (deep research)
+3. Extracts probabilities using Claude Sonnet 4.5 with advanced reasoning
+4. Fetches current market bid/ask prices
+5. Calculates R-scores and Kelly fractions
+6. Generates betting decisions with position sizes
+
+### 2. Decision Phase (TypeScript)
+
+Claude Agent:
+1. Receives structured analysis from Kalshi MCP
+2. Reviews risk-adjusted metrics (R-scores)
+3. Evaluates expected returns and Kelly sizing
+4. Recommends optimal trades
+5. Explains reasoning
+
+### 3. Execution Phase (Python)
+
+Direct Kalshi API execution:
+- Places market orders with `buy_max_cost` limits
+- Tracks order IDs and confirmations
+- Future: Locus USDC payment integration
+
+## Troubleshooting
+
+### MCP Connection Issues
+
+If Kalshi MCP fails to connect:
+
+```bash
+# Test Python MCP server directly
+cd kalshi-mcp
+uv run python server.py
+```
+
+Check logs for:
+- Missing API keys
+- Invalid private key format
+- Network connectivity issues
+
+### Private Key Format
+
+Ensure `.env` has proper line breaks:
+
+```bash
+# WRONG (no line breaks)
+KALSHI_PRIVATE_KEY=-----BEGIN RSA PRIVATE KEY-----MIIEpAI...-----END RSA PRIVATE KEY-----
+
+# CORRECT (with \n)
+KALSHI_PRIVATE_KEY=-----BEGIN RSA PRIVATE KEY-----\nMIIEpAI...\n...\n-----END RSA PRIVATE KEY-----
+```
+
+### Demo Mode
+
+Always test with demo mode first:
+
+```bash
+KALSHI_USE_DEMO=true
+```
+
+## Security
+
+- All API keys in `.env` (gitignored)
+- Locus permission system for execution approval
+- Demo mode for testing without real money
+- R-score filtering prevents bad trades
+
+## Future Enhancements
+
+- [ ] Full Locus USDC payment integration
+- [ ] Multi-event portfolio optimization
+- [ ] Real-time market streaming
+- [ ] Automated hedge management
+- [ ] Backtesting framework
+- [ ] Web dashboard for monitoring
+
+## License
+
+MIT
+
+## Credits
+
+Built by combining:
+- [Kalshi-tradebot](https://github.com/bcsanto/Kalshi-tradebot) - Analytics engine
+- [LocusApp](https://locus.ai) - Agentic orchestration
+- [Octagon AI](https://octagon.ai) - Deep research
+- [Claude](https://anthropic.com) - Reasoning and decisions
+- [Locus](https://locus.ai) - Payment infrastructure
 
 ---
 
-Built with Locus 🎯
+**Happy Trading! 🚀**

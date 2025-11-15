@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git rm:*)",
+      "Bash(git commit:*)",
+      "Bash(git push)",
+      "WebSearch",
+      "Bash(mkdir:*)",
+      "Bash(uv sync:*)",
+      "Bash(uv --version:*)",
+      "Bash(where:*)",
+      "Bash(echo:*)",
+      "Bash(powershell.exe -Command \"Get-Command uv -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source\")",
+      "Bash(powershell.exe -Command \"[Environment]::GetEnvironmentVariable(''''Path'''', ''''User'''')\")",
+      "Bash(tr:*)",
+      "Bash(powershell.exe -Command \"winget list uv\")",
+      "Bash(powershell.exe -Command \"Get-ChildItem -Path ''$env:LOCALAPPDATA'' -Filter uv.exe -Recurse -ErrorAction SilentlyContinue -Depth 3 | Select-Object -First 1 -ExpandProperty FullName\")",
+      "Bash(\"$USERPROFILE/.local/bin/uv.exe\" --version)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
